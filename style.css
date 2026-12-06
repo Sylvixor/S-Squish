@@ -1,0 +1,2235 @@
+/* squish: a late-80s video recorder on a shelf in a dark room, built in CSS 3D. Black acrylic and brushed metal,
+   an amber fluorescent display, and a cassette you label with masking tape. Everything is sized in
+   em, and one em is a hundredth of the deck's width, so the whole rig scales as one object. */
+
+:root {
+  --amber: #ffb64d;
+  --amber-hot: #ffd48f;
+  --ghost: rgba(255, 182, 77, 0.075);
+  --glow: rgba(255, 166, 54, 0.6);
+  --red: #ff4234;
+  --print: #9ba1aa;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  min-height: 100%;
+  background: #060708;
+  color: #c8cdd5;
+  font: 15px/1.4 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+::selection {
+  background: var(--amber);
+  color: #000;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.defs {
+  position: absolute;
+  pointer-events: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 0.16em solid var(--amber);
+  outline-offset: 0.3em;
+  border-radius: 0.3em;
+}
+
+/* --- the room ------------------------------------------------------------------------------- */
+
+.room {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 3vh 0 4vh;
+  overflow: hidden;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse 55% 45% at 50% -5%, rgba(255, 215, 170, 0.11), transparent 70%),
+    radial-gradient(ellipse 90% 70% at 50% 100%, #0f1114, #060708 75%);
+}
+
+/* A TV off to the side throws a faint, unsteady blue light into the room */
+.room::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(ellipse 45% 55% at 4% 35%, rgba(90, 130, 255, 0.09), transparent 70%);
+  animation: tv 7s steps(1) infinite;
+  pointer-events: none;
+}
+
+@keyframes tv {
+  0%, 100% { opacity: 1; }
+  13% { opacity: 0.7; }
+  14% { opacity: 1; }
+  41% { opacity: 0.85; }
+  58% { opacity: 0.6; }
+  60% { opacity: 0.95; }
+  83% { opacity: 0.75; }
+}
+
+/* --- the rig: caption, the 3D scene and the footer as one scaled object ---------------------- */
+
+.rig {
+  /* as wide as the screen allows, but never taller than it: big monitors get a big deck */
+  --w: min(1600px, 92vw, 112vh);
+  /* geometry of the deck and the cassette, read by the scene's animation loop too */
+  --depth: 56em;
+  --cw: 42em;
+  --ch: 23.1em;
+  --ct: 4.4em;
+  --slot-w: 46em;
+  --slot-h: 6em;
+  --slot-y: 3.2em;
+  position: relative;
+  width: var(--w);
+  font-size: calc(var(--w) / 100);
+}
+
+.caption {
+  position: relative;
+  z-index: 2;
+  margin: 0;
+  text-align: center;
+  font-size: max(1.25em, 12px);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #8a9099;
+  text-wrap: balance;
+}
+
+.caption.error {
+  color: #ff8a7a;
+  text-transform: none;
+  letter-spacing: 0.04em;
+}
+
+.caption.done {
+  color: var(--amber-hot);
+}
+
+.foot {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 2em;
+  font-size: max(1.05em, 11px);
+  letter-spacing: 0.12em;
+  color: #5f656e;
+}
+
+.foot > * {
+  white-space: nowrap;
+}
+
+.foot a {
+  color: #9aa0a8;
+  text-decoration: none;
+}
+
+.foot a:hover {
+  color: var(--amber);
+}
+
+/* --- the scene: a camera looking down on the deck, the world turning under it --------------- */
+
+.scene {
+  position: relative;
+  pointer-events: none; /* only the deck's controls and the cassette take clicks, never the empty 3D planes */
+  height: 74em;
+  perspective: 150em;
+  perspective-origin: 50% 30%;
+}
+
+.world {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform-origin: 50% calc(100% - 26em) -28em;
+}
+
+.deck3d {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 11em;
+  transform-style: preserve-3d;
+}
+
+/* The shelf: a big plane under everything, fading into the dark room */
+.floor {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 160em;
+  height: 125em;
+  margin: -62.5em 0 0 -80em;
+  transform: translateZ(calc(var(--depth) / -2)) rotateX(90deg);
+  background: radial-gradient(closest-side, #16181c, #0b0c0e 60%, rgba(6, 7, 8, 0) 100%);
+  pointer-events: none;
+}
+
+.deck-shadow,
+.cas-shadow {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+}
+
+.deck-shadow {
+  width: 116em;
+  height: calc(var(--depth) + 12em);
+  translate: -50% -50%;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.95) 70%, transparent);
+}
+
+.cas-shadow {
+  width: var(--cw);
+  height: var(--ch);
+  margin: calc(var(--ch) / -2) 0 0 calc(var(--cw) / -2);
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.8), transparent);
+  opacity: 0;
+}
+
+/* --- the box: a lid with a smoked-glass window, two side panels ----------------------------- */
+
+.box-face {
+  position: absolute;
+  pointer-events: none;
+}
+
+.box-top {
+  left: 0;
+  width: 100%;
+  top: calc(var(--depth) * -1);
+  height: var(--depth);
+  transform-origin: 50% 100%;
+  transform: rotateX(90deg);
+  backface-visibility: hidden;
+  border: solid #16171b;
+  border-width: 8em 2.6em 2em;
+  border-radius: 0.7em;
+}
+
+/* Vents in the rear of the lid */
+.box-top::before {
+  content: '';
+  position: absolute;
+  left: 18em;
+  right: 18em;
+  top: -6em;
+  height: 3.6em;
+  border-radius: 0.3em;
+  background: repeating-linear-gradient(90deg, #060607 0 0.55em, #1d1f24 0.55em 0.7em, transparent 0.7em 1.4em);
+}
+
+/* A bright bevel along the front edge of the lid */
+.box-top::after {
+  content: '';
+  position: absolute;
+  left: -2.6em;
+  right: -2.6em;
+  bottom: -2em;
+  height: 0.25em;
+  border-radius: 0.2em;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.22) 30%, rgba(255, 255, 255, 0.08) 70%, transparent);
+}
+
+.lid-glass {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 0.3em;
+  /* Smoked acrylic over the insides: tint, a milky haze where light scatters in it, smudges and a fine
+     frosting (the softening itself is on the parts: see .interior below) */
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.2' numOctaves='1' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse 30% 20% at 22% 70%, rgba(255, 255, 255, 0.03), transparent 70%),
+    radial-gradient(ellipse 22% 30% at 78% 35%, rgba(255, 255, 255, 0.025), transparent 70%),
+    radial-gradient(ellipse 70% 60% at 50% 45%, rgba(120, 128, 140, 0.07), transparent 75%),
+    linear-gradient(180deg, rgba(24, 26, 32, 0.48), rgba(10, 11, 14, 0.34));
+  box-shadow:
+    inset 0 0 0 0.12em rgba(255, 255, 255, 0.07),
+    inset 0 0 3em rgba(0, 0, 0, 0.6);
+}
+
+.box-left,
+.box-right {
+  top: 0;
+  height: 100%;
+  width: var(--depth);
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0 0.06em, transparent 0.06em 0.3em),
+    linear-gradient(180deg, #24272c, #15171b 45%, #0c0d0f);
+}
+
+.box-left {
+  left: calc(var(--depth) * -1);
+  transform-origin: 100% 50%;
+  transform: rotateY(-90deg);
+  box-shadow: inset 0 0 0 100em rgba(0, 0, 0, 0.3);
+}
+
+.box-right {
+  left: 100%;
+  transform-origin: 0 50%;
+  transform: rotateY(90deg);
+}
+
+/* Reflections that slide across the gloss as the view turns (moved by the scene) */
+.sheen {
+  position: absolute;
+  inset: -20% -40%;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.lid-glass .sheen {
+  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.075) 37%, rgba(255, 255, 255, 0.02) 46%, transparent 47%, transparent 57%, rgba(255, 255, 255, 0.04) 59%, transparent 63%);
+}
+
+.front-face .sheen {
+  background: linear-gradient(100deg, transparent 22%, rgba(255, 255, 255, 0.055) 30%, rgba(255, 255, 255, 0.012) 44%, transparent 45%, transparent 70%, rgba(255, 255, 255, 0.03) 72%, transparent 76%);
+}
+
+/* --- inside the deck: mechanism plate, head drum, tape path --------------------------------- */
+
+.interior {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+
+/* Seen through the smoked lid, the insides are soft and a little muted. backdrop-filter does nothing
+   inside a 3D scene, and a CSS filter on a 3D face is redrawn every frame (Safari can't keep up with even a
+   few). So nothing here is filtered: the floor plate blurs itself with an SVG filter painted once, the drum
+   is drawn in low contrast, and every face of the parts is dimmed and feathered with box-shadows, which are
+   also painted once. */
+.part > div {
+  box-shadow:
+    inset 0 0 0 100em rgba(24, 27, 33, 0.22),
+    inset 0 0 0.5em 0.12em rgba(10, 11, 14, 0.6),
+    0 0 0.45em 0.1em rgba(14, 16, 20, 0.5);
+}
+
+.inner-back {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  top: 0;
+  height: calc(var(--slot-y) + var(--slot-h));
+  transform: translateZ(calc(var(--depth) * -1 + 0.3em));
+  background:
+    repeating-linear-gradient(90deg, transparent 0 3em, rgba(255, 255, 255, 0.02) 3em 3.1em),
+    linear-gradient(180deg, #0b0c0f, #191c21);
+}
+
+.inner-floor {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  top: calc(var(--slot-y) + var(--slot-h) - var(--depth));
+  height: var(--depth);
+  overflow: hidden;
+  transform-origin: 50% 100%;
+  transform: translateZ(-0.05em) rotateX(90deg);
+  background: #15181d;
+}
+
+.mech {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 100em;
+  height: 58em;
+  margin-left: -50em;
+}
+
+.mech-print {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  fill: #3d424a;
+}
+
+.tape-path {
+  fill: none;
+  stroke: #3a2a1f;
+  stroke-width: 4;
+  stroke-linejoin: round;
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 0.85s 0.1s cubic-bezier(0.5, 0, 0.3, 1);
+}
+
+.pole {
+  transition: transform 0.8s cubic-bezier(0.5, 0, 0.25, 1);
+}
+
+.pinch {
+  transition: transform 0.35s 0.75s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.threaded .tape-path {
+  stroke-dashoffset: 0;
+}
+
+.threaded .p1 {
+  transform: translate(15px, -84px);
+}
+
+.threaded .p2 {
+  transform: translate(-15px, -84px);
+}
+
+.threaded .pinch {
+  transform: translate(-18px, -10px);
+}
+
+/* The lamp over the mechanism: dim at rest, warm while recording */
+.inner-light {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 34% 44% at 50% 52%, rgba(255, 182, 77, 0.16), transparent 70%);
+  opacity: 0.2;
+  transition: opacity 1.2s;
+}
+
+.running .inner-light {
+  opacity: 1;
+}
+
+.trace {
+  fill: none;
+  stroke: #c9a54a;
+  stroke-opacity: 0.3;
+  stroke-width: 2;
+}
+
+.trace.psu {
+  stroke: #d08a4a;
+  stroke-opacity: 0.25;
+}
+
+.belt {
+  fill: none;
+  stroke: #0a0a0b;
+  stroke-width: 3.5;
+  stroke-dasharray: 0.02 0.01;
+  animation: belt 0.6s steps(18) infinite paused;
+}
+
+.running .belt {
+  animation-play-state: running;
+}
+
+@keyframes belt {
+  to { stroke-dashoffset: -0.03; }
+}
+
+.mech-sticker {
+  font-size: 10px;
+  font-weight: 900;
+  fill: #111;
+}
+
+.mech-qc {
+  font-size: 9px;
+  font-weight: 900;
+  text-anchor: middle;
+  fill: #2f6e45;
+}
+
+.mech-qc.small {
+  font-size: 5px;
+  letter-spacing: 0.5px;
+}
+
+.mech-print.bay {
+  text-anchor: middle;
+  fill: #2c3038;
+}
+
+/* --- parts standing on the floor: blocks and disc-stack cylinders --------------------------- */
+
+.parts {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--slot-y) + var(--slot-h));
+  transform-style: preserve-3d;
+}
+
+.part {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-style: preserve-3d;
+}
+
+.part > div {
+  position: absolute;
+  backface-visibility: hidden;
+}
+
+.blk-top {
+  background: var(--top);
+}
+
+/* Only the tops catch the light: the sides fall into the dark of the box toward the floor */
+.blk-front {
+  background: linear-gradient(180deg, rgba(5, 6, 8, 0.08), rgba(5, 6, 8, 0.5) 35%, rgba(5, 6, 8, 0.8)), var(--front);
+}
+
+.blk-side {
+  background: linear-gradient(180deg, rgba(5, 6, 8, 0.08), rgba(5, 6, 8, 0.5) 35%, rgba(5, 6, 8, 0.8)), var(--side);
+}
+
+.part > .blk-l {
+  box-shadow:
+    inset 0 0 0 100em rgba(4, 5, 7, 0.5),
+    0 0 0.3em 0.06em rgba(14, 16, 20, 0.55);
+}
+
+.cyl-disc,
+.cyl-top {
+  border-radius: 50%;
+}
+
+/* a cylinder's side is its stack of discs: each is darker the lower it sits (--lift: 0 at the floor, 1 at the top),
+   cubed so only the band just under the top catches light */
+.cyl-disc {
+  background: var(--side);
+}
+
+.part > .cyl-disc {
+  box-shadow:
+    inset 0 0 0 100em rgba(5, 6, 8, calc(0.78 - var(--lift) * var(--lift) * var(--lift) * 0.7)),
+    0 0 0.45em 0.1em rgba(14, 16, 20, 0.5);
+}
+
+.cyl-top {
+  background: var(--top);
+}
+
+.spokes {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.part-spin {
+  animation: spin 1.1s steps(33) infinite paused;
+}
+
+.running .part-spin {
+  animation-play-state: running;
+}
+
+.transformer {
+  --top: linear-gradient(90deg, #4a4f57 0 17%, #9c6a3e 27% 73%, #4a4f57 83%), #4a4f57;
+  --front: linear-gradient(90deg, #3a3e45 0 17%, #85563a 27%, #b07e52 45%, #7a4c2a 73%, #3a3e45 83%);
+  --side: repeating-linear-gradient(180deg, #3a3e45 0 0.22em, #2a2d33 0.22em 0.28em);
+}
+
+.fin {
+  --top: #737981;
+  --front: linear-gradient(180deg, #686e77, #43474e);
+  --side: linear-gradient(180deg, #858c96, #3b3f46);
+}
+
+.cap-big {
+  --side: linear-gradient(90deg, #12295a, #1d4688 25%, #4f78b4 46%, #2b5aa2 60%, #8193ad 72%, #8b9bb1 78%, #183a70 92%);
+  --top: radial-gradient(circle, #a9aeb6, #848a93 60%, #5a606a 74%, #8a9098 86%);
+}
+
+.cap-sm {
+  --side: linear-gradient(90deg, #121315, #2b2d32 45%, #16171a 58%, #8c7643 70%, #957e48 76%, #17181b 88%);
+  --top: radial-gradient(circle, #80868f, #4b5058 70%, #22242a 84%);
+}
+
+.chip {
+  --top: linear-gradient(135deg, #1d1f23, #0e0f11);
+  --front: repeating-linear-gradient(90deg, #c9ced6 0 0.2em, transparent 0.2em 0.5em) 0 100% / 100% 50% no-repeat, #0b0c0e;
+  --side: repeating-linear-gradient(90deg, #c9ced6 0 0.2em, transparent 0.2em 0.5em) 0 100% / 100% 50% no-repeat, #0b0c0e;
+}
+
+.chip-print {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: 800 0.9em/1 system-ui, sans-serif;
+  letter-spacing: 0.12em;
+  color: #4a4f57;
+}
+
+.xtal {
+  --top: linear-gradient(180deg, #eef0f3, #8d939b);
+  --front: linear-gradient(90deg, #6d737c, #d9dde2 40%, #6d737c);
+  --side: #6d737c;
+}
+
+.board-led {
+  --side: #4a1512;
+  --top: radial-gradient(circle at 40% 40%, #ff9a8a, #7a1d17 70%);
+}
+
+.running .board-led .cyl-top {
+  animation: board-led 0.9s steps(1) infinite;
+}
+
+@keyframes board-led {
+  50% {
+    background: radial-gradient(circle at 40% 40%, #fff, #ff3b2e 60%);
+    box-shadow: 0 0 1.2em 0.4em rgba(255, 59, 46, 0.55);
+  }
+}
+
+.fly {
+  --side: linear-gradient(90deg, #2a2d33, #9aa1aa 40%, #e6e9ed 50%, #4b5058 70%, #2a2d33);
+  --top: repeating-radial-gradient(circle, rgba(255, 255, 255, 0.05) 0 0.08em, transparent 0.08em 0.2em), radial-gradient(circle, #c9ced6, #6d737c 90%, #3a3e45 92%);
+}
+
+.motor {
+  --side: linear-gradient(90deg, #3a3e45, #d9dde2 45%, #6d737c 70%, #3a3e45);
+  --top: radial-gradient(circle, #4b5058, #2a2d33);
+}
+
+.spindle {
+  --side: #23262b;
+  --top: radial-gradient(circle, #3a3e45, #23262b);
+}
+
+.pin {
+  --side: linear-gradient(90deg, #4a4f57, #a9aeb6 45%, #4a4f57);
+  --top: radial-gradient(circle at 40% 40%, #c9cdd3, #7d838c);
+}
+
+/* The head drum (see Drum in Interior): stands on the floor with its centre 35em back */
+.drum3d {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--slot-y) + var(--slot-h));
+  width: 0;
+  height: 0;
+  transform: translateZ(-35em);
+  transform-style: preserve-3d;
+}
+
+/* One facet of the side, lit by the drum (its colour): the bevelled top edge, the gap between the upper and lower
+   drums where the heads run, the tape lead, and the floor's shade */
+.drum-face {
+  position: absolute;
+  top: -2.6em;
+  height: 2.6em;
+  backface-visibility: hidden;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.3), transparent 8%),
+    linear-gradient(180deg, transparent 53%, rgba(8, 9, 11, 0.85) 55% 59%, transparent 61%),
+    linear-gradient(180deg, transparent calc(var(--lead) - 2%), rgba(8, 9, 11, 0.55) var(--lead), transparent calc(var(--lead) + 2%)),
+    linear-gradient(180deg, transparent 75%, rgba(0, 0, 0, 0.35)),
+    var(--shade);
+}
+
+/* A video head peeking out of the gap; the scene sends it round */
+.drum-head {
+  position: absolute;
+  left: -0.3em;
+  top: -1.32em;
+  width: 0.6em;
+  height: 0.42em;
+  border-radius: 0.06em;
+  background: linear-gradient(90deg, #5e4127, #d6a066 50%, #5e4127);
+  backface-visibility: hidden;
+}
+
+.drum-top {
+  position: absolute;
+  left: -8em;
+  top: -8em;
+  width: 16em;
+  height: 16em;
+  border-radius: 50%;
+  transform: translateY(-2.6em) rotateX(90deg);
+  /* lathe-turned chrome: fine rings over a soft falloff to the rim */
+  background:
+    repeating-radial-gradient(circle, rgba(255, 255, 255, 0.05) 0 0.05em, rgba(0, 0, 0, 0.05) 0.05em 0.13em),
+    radial-gradient(circle, #a3a9b1, #7a8089 65%, #5d636c);
+}
+
+.drum-spin,
+.drum-blur,
+.drum-gloss {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+
+.drum-spin {
+  will-change: transform;
+}
+
+.drum-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* What the turning parts smear into at speed: the screws, the balance mark and the head windows */
+.drum-blur {
+  opacity: 0;
+  background:
+    radial-gradient(circle closest-side, transparent 18%, rgba(205, 210, 217, 0.22) 20.5% 23.5%, transparent 26%),
+    radial-gradient(circle closest-side, transparent 56%, rgba(10, 11, 13, 0.12) 58% 61%, transparent 63%),
+    radial-gradient(circle closest-side, transparent 85%, rgba(10, 11, 13, 0.35) 88% 95%, transparent 97%);
+}
+
+/* The light on the top, fixed while it turns: the hub's raised edge, the bevelled rim, and the bow-tie highlight
+   turned metal shows */
+.drum-gloss {
+  background:
+    radial-gradient(circle closest-side, transparent 32%, rgba(255, 255, 255, 0.28) 34%, rgba(0, 0, 0, 0.35) 36.5%, transparent 38.5%),
+    radial-gradient(circle closest-side, transparent 92%, rgba(255, 255, 255, 0.45) 95%, rgba(12, 13, 16, 0.85) 98.5%),
+    conic-gradient(from -70deg, transparent 0deg, rgba(255, 255, 255, 0.3) 35deg, transparent 80deg 180deg, rgba(255, 255, 255, 0.2) 215deg, transparent 260deg);
+}
+
+/* --- the flap behind the slot: pushed in by the cassette, swung by the scene ---------------- */
+
+.flap3d {
+  position: absolute;
+  /* a hair narrower than the slot, so its ends don't fight the tunnel walls for the same plane */
+  left: calc(50% - var(--slot-w) / 2 + 0.12em);
+  top: var(--slot-y);
+  width: calc(var(--slot-w) - 0.24em);
+  height: var(--slot-h);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 0.2em;
+  cursor: pointer;
+  transform-origin: 50% 0;
+  transform: translateZ(-0.7em);
+  transform-style: preserve-3d;
+  pointer-events: auto;
+  background:
+    linear-gradient(180deg, transparent calc(100% - 0.55em), rgba(255, 255, 255, 0.16) calc(100% - 0.5em), rgba(255, 255, 255, 0.04) calc(100% - 0.3em), transparent),
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0 0.08em, transparent 0.08em 0.6em),
+    linear-gradient(180deg, #1c1e22, #0d0e10 70%, #17181b);
+  box-shadow:
+    inset 0 0.1em 0 rgba(255, 255, 255, 0.08),
+    inset 0 -0.12em 0 rgba(0, 0, 0, 0.6);
+}
+
+/* The slot's tunnel: two walls running back from the opening, deeper than the flap is long */
+.throat {
+  --d: 8em;
+  position: absolute;
+  top: var(--slot-y);
+  height: var(--slot-h);
+  width: var(--d);
+  pointer-events: none;
+}
+
+.throat.left {
+  left: calc(50% - var(--slot-w) / 2);
+  transform-origin: 0 50%;
+  transform: rotateY(90deg);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.05), transparent 0.4em, transparent calc(100% - 0.4em), rgba(0, 0, 0, 0.5)),
+    linear-gradient(90deg, #1a1b1f, #0b0c0e 40%, #040405);
+}
+
+.throat.right {
+  left: calc(50% + var(--slot-w) / 2 - var(--d));
+  transform-origin: 100% 50%;
+  transform: rotateY(-90deg);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.05), transparent 0.4em, transparent calc(100% - 0.4em), rgba(0, 0, 0, 0.5)),
+    linear-gradient(270deg, #1a1b1f, #0b0c0e 40%, #040405);
+}
+
+/* The flap's thickness: faces behind its front, hinged off its lower edge and ends */
+.flap-edge {
+  --t: 1.1em;
+  position: absolute;
+  backface-visibility: hidden;
+  pointer-events: none;
+}
+
+.flap-edge.bottom {
+  left: 0;
+  width: 100%;
+  top: 100%;
+  height: var(--t);
+  transform-origin: 50% 0;
+  transform: rotateX(-90deg);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.05) 0.18em, transparent 0.3em),
+    linear-gradient(180deg, #2a2d33, #121316);
+}
+
+.flap-edge.left,
+.flap-edge.right {
+  top: 0;
+  height: 100%;
+  width: var(--t);
+  background: linear-gradient(90deg, #1d1f23, #0c0d0f);
+}
+
+.flap-edge.left {
+  left: calc(var(--t) * -1);
+  transform-origin: 100% 50%;
+  transform: rotateY(-90deg);
+}
+
+.flap-edge.right {
+  left: 100%;
+  transform-origin: 0 50%;
+  transform: rotateY(90deg);
+}
+
+.flap3d span {
+  font-size: 0.85em;
+  letter-spacing: 0.5em;
+  text-transform: uppercase;
+  color: #4a4f57;
+}
+
+.flap3d:disabled {
+  cursor: default;
+}
+
+/* --- the front panel ------------------------------------------------------------------------ */
+
+.front {
+  position: relative;
+  border-radius: 0.7em;
+  transform-style: preserve-3d;
+  pointer-events: auto;
+}
+
+.front-bottom,
+.group,
+.key-wrap,
+.jog-wrap {
+  transform-style: preserve-3d;
+}
+
+/* Glossy black acrylic, with the slot cut out of it */
+.front-top {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr var(--slot-w) 1fr;
+  grid-template-rows: var(--slot-y) var(--slot-h) auto;
+  grid-template-areas: 'brand . power' 'brand slot power' 'brand print power';
+  column-gap: 0;
+  padding: 0 3em 1.2em;
+  pointer-events: none;
+  transform-style: preserve-3d;
+}
+
+/* The panel itself, on a layer of its own: the slot is cut out of it with a mask, and a mask flattens
+   whatever is inside it, so the controls sit beside it instead and can stand off the panel in 3D */
+.front-face {
+  position: absolute;
+  inset: 0;
+  z-index: -1; /* under the print and the brand line, which aren't positioned */
+  overflow: hidden;
+  border-radius: 0.7em 0.7em 0 0;
+  background: linear-gradient(180deg, #2a2c31 0, #111215 0.35em, #0a0b0d 55%, #121316 100%);
+  -webkit-mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0);
+  -webkit-mask-size: 100% 100%, var(--slot-w) var(--slot-h);
+  -webkit-mask-position: 0 0, 50% var(--slot-y);
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-composite: xor;
+  mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0);
+  mask-size: 100% 100%, var(--slot-w) var(--slot-h);
+  mask-position: 0 0, 50% var(--slot-y);
+  mask-repeat: no-repeat;
+  mask-composite: exclude;
+}
+
+.front-top > * {
+  pointer-events: auto;
+}
+
+.front-top > .front-face {
+  pointer-events: none;
+}
+
+.brand {
+  grid-area: brand;
+  align-self: center;
+}
+
+.power {
+  grid-area: power;
+  align-self: center;
+}
+
+/* The bezel round the hole */
+.slot-hole {
+  grid-area: slot;
+  pointer-events: none;
+  box-shadow:
+    0 0 0 0.22em #030304,
+    0 0 0 0.34em rgba(255, 255, 255, 0.1),
+    0 -0.5em 0.8em -0.3em rgba(0, 0, 0, 0.8);
+  transition: box-shadow 0.3s;
+}
+
+.slot-hole.drag {
+  box-shadow:
+    0 0 0 0.22em #030304,
+    0 0 0 0.34em rgba(255, 182, 77, 0.7),
+    0 0 2.4em 0.4em rgba(255, 182, 77, 0.35);
+}
+
+.print {
+  grid-area: print;
+  margin: 1em 0 0;
+  text-align: center;
+  font-size: 0.82em;
+  font-weight: 600;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: #4d525a;
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.55em;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+  font: italic 900 3.5em/1 'Arial Black', 'Helvetica Neue', system-ui, sans-serif;
+  letter-spacing: -0.045em;
+  padding-right: 0.1em;
+  background: linear-gradient(180deg, #fff 0%, #d4d8de 42%, #7f858e 50%, #eef0f3 78%, #a2a8b0 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.stripes {
+  display: flex;
+  gap: 0.07em;
+  font-size: 0.5em;
+}
+
+/* Each bar is slanted by its gradient, and the logo has no shadow filter: a skew, a clip-path or a filter gives it
+   a layer of its own in the panel's 3D scene, and Safari drew the panel over that layer or cut it short at some
+   angles. A bar is 0.55em wide with its top 0.47em right of its foot (the slant of skewX(-24deg)), so it is 0.5em
+   thick across the 114deg gradient line; the negative margins keep the old spacing */
+.stripes i {
+  --c: var(--red);
+  width: 1.02em;
+  height: 1.05em;
+  margin: 0 -0.235em;
+  background: linear-gradient(114deg, transparent calc(50% - 0.251em), var(--c) 0 calc(50% + 0.251em), transparent 0);
+}
+
+.stripes i:nth-child(2) { --c: #ff8a1e; }
+.stripes i:nth-child(3) { --c: #ffc93c; }
+
+.model {
+  font-size: 0.9em;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  color: #6f757e;
+}
+
+/* --- right side of the top: sound switch and power ------------------------------------------ */
+
+.power {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 2.6em;
+}
+
+.switch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.7em;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  /* a hair in front of the panel: level with it, the panel can win the hit test in the gaps */
+  transform: translateZ(0.02em);
+}
+
+/* A slide switch sunk into the panel: a chrome-rimmed well with a groove, and a silver cap that stands
+   out of it in 3D like the keys do (same side faces), lit from above */
+.power,
+.switch,
+.track {
+  transform-style: preserve-3d;
+}
+
+.track {
+  position: relative;
+  width: 4.2em;
+  height: 1.6em;
+  border-radius: 0.32em;
+  background: linear-gradient(180deg, #000, #0d0e10);
+  box-shadow:
+    0 0 0 0.12em #18191d,
+    0 0 0 0.17em rgba(255, 255, 255, 0.09),
+    0 0.2em 0 0.12em rgba(255, 255, 255, 0.05),
+    inset 0 0.3em 0.4em rgba(0, 0, 0, 0.95),
+    inset 0 -0.06em 0 rgba(255, 255, 255, 0.06);
+}
+
+/* the groove the cap rides in */
+.track::before {
+  content: '';
+  position: absolute;
+  left: 0.5em;
+  right: 0.5em;
+  top: calc(50% - 0.08em);
+  height: 0.16em;
+  border-radius: 0.08em;
+  background: #000;
+  box-shadow: 0 0.04em 0 rgba(255, 255, 255, 0.07);
+}
+
+/* the cap's footprint: its sides rise from here, and its shadow falls on the well floor */
+.knob {
+  --kd: 0.6em;
+  position: absolute;
+  top: 0.17em;
+  left: 0.2em;
+  width: 1.7em;
+  height: 1.26em;
+  border-radius: 0.18em;
+  transform-style: preserve-3d;
+  background: #030304;
+  box-shadow: 0 0.15em 0.35em rgba(0, 0, 0, 0.9);
+  transition:
+    left 0.3s cubic-bezier(0.3, 1.6, 0.45, 1),
+    --kd 0.25s cubic-bezier(0.3, 1.9, 0.45, 1);
+}
+
+.knob-cap {
+  position: absolute;
+  inset: 0;
+  border-radius: 0.18em;
+  transform: translateZ(var(--kd));
+  background:
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.25) 0 0.06em, rgba(255, 255, 255, 0.45) 0.06em 0.11em, transparent 0.11em 0.22em) 50% 50% / calc(100% - 0.4em) calc(100% - 0.4em) no-repeat,
+    linear-gradient(180deg, #f4f6f8, #c3c8cf 50%, #959ba3);
+  box-shadow:
+    inset 0 0.07em 0 #fff,
+    inset 0 -0.1em 0.1em rgba(0, 0, 0, 0.25);
+}
+
+.knob .key-side.t {
+  background: linear-gradient(0deg, #c6cbd2, #7d838c);
+}
+
+.knob .key-side.b {
+  background: #2a2d33;
+}
+
+.knob .key-side.l {
+  background: linear-gradient(90deg, #5d636b, #8a9099);
+}
+
+.knob .key-side.r {
+  background: linear-gradient(270deg, #5d636b, #a2a8b0);
+}
+
+/* pressing pushes the cap in a little, like a key */
+.switch:active .knob {
+  --kd: 0.4em;
+  transition:
+    left 0.3s cubic-bezier(0.3, 1.6, 0.45, 1),
+    --kd 0.06s ease-out;
+}
+
+.switch[aria-checked='true'] .knob {
+  left: 2.3em;
+}
+
+.switch-label,
+.power-led,
+.key-label {
+  font-size: max(0.9em, 9px);
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--print);
+}
+
+.switch[aria-checked='true'] .switch-label {
+  color: var(--amber);
+}
+
+.power-led {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.9em;
+}
+
+/* --- LEDs ----------------------------------------------------------------------------------- */
+
+.led {
+  width: 0.6em;
+  height: 0.6em;
+  border-radius: 50%;
+  background: #2b1b10;
+  box-shadow: inset 0 0.06em 0.1em rgba(0, 0, 0, 0.7), 0 0.05em 0 rgba(255, 255, 255, 0.08);
+  transition: background 0.2s, box-shadow 0.2s;
+}
+
+.led.on {
+  background: radial-gradient(circle at 40% 35%, #fff3cf, var(--amber) 45%, #c26a0a);
+  box-shadow: 0 0 0.5em var(--amber), 0 0 1.4em rgba(255, 182, 77, 0.45);
+}
+
+.led.green {
+  background: #0f2414;
+}
+
+.led.green.on {
+  background: radial-gradient(circle at 40% 35%, #e9ffe9, #4cff6a 45%, #12892a);
+  box-shadow: 0 0 0.5em #4cff6a, 0 0 1.4em rgba(76, 255, 106, 0.35);
+}
+
+.led.red.on {
+  background: radial-gradient(circle at 40% 35%, #ffe2dc, var(--red) 45%, #9a1408);
+  box-shadow: 0 0 0.5em var(--red), 0 0 1.4em rgba(255, 66, 52, 0.5);
+  animation: blink 1s steps(1) infinite;
+}
+
+/* --- chrome trim and the brushed-metal control strip ---------------------------------------- */
+
+.trim {
+  height: 0.38em;
+  background: linear-gradient(180deg, #e6e9ed, #8a9099 45%, #3b3f45);
+}
+
+.front-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1.6em;
+  padding: 1.7em 2.8em 2em;
+  border-radius: 0 0 0.7em 0.7em;
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.035) 0 0.06em, rgba(0, 0, 0, 0.04) 0.06em 0.15em, transparent 0.15em 0.37em),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.06), transparent 30%),
+    linear-gradient(180deg, #4b5058, #33373d 45%, #25282d);
+}
+
+.group {
+  display: flex;
+  gap: 1.2em;
+  align-items: flex-end;
+}
+
+.speeds {
+  justify-self: center;
+}
+
+.transport {
+  gap: 1.4em;
+}
+
+.key-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.7em;
+}
+
+/* Room under the key: the raised cap leans over its label when seen from above */
+.key-wrap .key-label {
+  margin-top: 0.55em;
+}
+
+.key-wrap .led {
+  margin-bottom: 0.1em;
+}
+
+/* Keys without an LED still line up with the ones that have one */
+.group:has(.led) .key-wrap:not(:has(.led))::before {
+  content: '';
+  height: 0.7em;
+}
+
+/* Keys are real 3D caps: a face standing off the panel on four sides. Pressing sinks it (--kd), and it
+   springs back up with a little overshoot. Preset keys latch down, like the speed keys on a real deck. */
+@property --kd {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
+.key {
+  --kd: 1.25em;
+  position: relative;
+  display: block;
+  width: 5.4em;
+  height: 3.1em;
+  padding: 0;
+  border: 0;
+  border-radius: 0.3em;
+  cursor: pointer;
+  color: #eceef1;
+  font-size: 1em;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  transform-style: preserve-3d;
+  background: #070809;
+  box-shadow:
+    inset 0 0.1em 0.2em rgba(0, 0, 0, 0.9),
+    0 0.07em 0 rgba(255, 255, 255, 0.1),
+    0 0.6em 0.9em -0.2em rgba(0, 0, 0, 0.55);
+  transition: --kd 0.32s cubic-bezier(0.3, 1.9, 0.45, 1);
+}
+
+.key:not(:disabled):active,
+.key[aria-pressed='true'] {
+  --kd: 0.35em;
+  transition: --kd 0.06s ease-out;
+}
+
+.key:disabled {
+  cursor: default;
+}
+
+.key-cap {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 0.2em;
+  transform: translateZ(var(--kd));
+  background: linear-gradient(180deg, #4a4e56, #2b2e34 55%, #202227);
+  box-shadow:
+    inset 0 0.08em 0 rgba(255, 255, 255, 0.22),
+    inset 0 -0.12em 0.12em rgba(0, 0, 0, 0.4);
+  transition: filter 0.2s;
+}
+
+.key:not(:disabled):hover .key-cap {
+  filter: brightness(1.18);
+}
+
+.key:disabled .key-cap {
+  color: #7c828b;
+}
+
+.key-side {
+  position: absolute;
+  backface-visibility: hidden;
+}
+
+.key-side.t {
+  left: 0;
+  right: 0;
+  top: 0;
+  height: var(--kd);
+  transform-origin: 50% 0;
+  transform: rotateX(90deg);
+  background: linear-gradient(0deg, #41454c, #1e2024);
+}
+
+.key-side.b {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--kd);
+  transform-origin: 50% 100%;
+  transform: rotateX(-90deg);
+  background: #0c0d0f;
+}
+
+.key-side.l,
+.key-side.r {
+  top: 0;
+  bottom: 0;
+  width: var(--kd);
+}
+
+.key-side.l {
+  left: 0;
+  transform-origin: 0 50%;
+  transform: rotateY(-90deg);
+  background: linear-gradient(90deg, #121316, #24272c);
+}
+
+.key-side.r {
+  right: 0;
+  transform-origin: 100% 50%;
+  transform: rotateY(90deg);
+  background: linear-gradient(270deg, #121316, #30333a);
+}
+
+.key.silver .key-cap {
+  color: #1c1e22;
+  background: linear-gradient(180deg, #f4f6f8, #c3c8cf 50%, #959ba3);
+  box-shadow:
+    inset 0 0.08em 0 #fff,
+    inset 0 -0.12em 0.12em rgba(0, 0, 0, 0.25);
+}
+
+.key.silver .key-side.t {
+  background: linear-gradient(0deg, #c6cbd2, #7d838c);
+}
+
+.key.silver .key-side.l {
+  background: linear-gradient(90deg, #5d636b, #8a9099);
+}
+
+.key.silver .key-side.r {
+  background: linear-gradient(270deg, #5d636b, #a2a8b0);
+}
+
+.key.silver:disabled .key-cap {
+  color: #5d636b;
+}
+
+.key.rec {
+  width: 6.4em;
+}
+
+.key.rec .key-cap {
+  color: var(--red);
+}
+
+.key.rec:disabled .key-cap {
+  color: #6e3a36;
+}
+
+.glyph {
+  width: 1.5em;
+  height: 1.5em;
+}
+
+/* --- jog dial: a knurled ring and a machined knob with a finger dimple ---------------------- */
+
+.jog-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.7em;
+}
+
+.jog {
+  position: relative;
+  width: 8em;
+  height: 8em;
+  border-radius: 50%;
+  cursor: grab;
+  touch-action: none;
+  transform-style: preserve-3d;
+}
+
+.jog:active {
+  cursor: grabbing;
+}
+
+.jog[aria-disabled='true'] {
+  cursor: default;
+}
+
+/* dimmed with opacity, which the compositor does for free, not a filter (redrawn every frame on a 3D layer) */
+.jog[aria-disabled='true'] .jog-knob,
+.jog[aria-disabled='true'] .jog-skirt {
+  opacity: 0.7;
+}
+
+.jog-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: repeating-conic-gradient(#16181c 0 4deg, #30343a 4deg 8deg);
+  box-shadow:
+    inset 0 0.25em 0.4em rgba(0, 0, 0, 0.8),
+    0 0.1em 0 rgba(255, 255, 255, 0.12),
+    0 0.5em 0.8em rgba(0, 0, 0, 0.5);
+}
+
+/* The knob's side: a stack of discs, lighter toward the top */
+.jog-skirt {
+  position: absolute;
+  inset: 0.9em;
+  border-radius: 50%;
+  background: linear-gradient(90deg, #3d4148, #8d939b 35%, #565b63 70%, #2a2d33);
+}
+
+.jog-top {
+  position: absolute;
+  inset: 0;
+  transform: translateZ(1.35em);
+  transform-style: preserve-3d;
+}
+
+.jog-knob {
+  position: absolute;
+  inset: 0.9em;
+  border-radius: 50%;
+  will-change: transform;
+  background:
+    repeating-radial-gradient(circle, rgba(255, 255, 255, 0.05) 0 0.05em, rgba(0, 0, 0, 0.05) 0.05em 0.12em),
+    linear-gradient(180deg, #c3c8cf, #7d838c);
+  box-shadow:
+    inset 0 0.1em 0 rgba(255, 255, 255, 0.6),
+    inset 0 -0.15em 0.2em rgba(0, 0, 0, 0.35);
+}
+
+/* The light on the knob stays put while the knob turns under it */
+.jog-gloss {
+  position: absolute;
+  inset: 0.9em;
+  border-radius: 50%;
+  pointer-events: none;
+  background: conic-gradient(from 200deg, transparent, rgba(255, 255, 255, 0.16) 8%, transparent 18%, transparent 50%, rgba(255, 255, 255, 0.08) 58%, transparent 68%);
+}
+
+.jog-dimple {
+  position: absolute;
+  left: 50%;
+  top: 0.8em;
+  width: 1.4em;
+  height: 1.4em;
+  margin-left: -0.7em;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 30%, #3d4148, #6f757e 70%);
+  box-shadow:
+    inset 0 0.12em 0.2em rgba(0, 0, 0, 0.7),
+    0 0.06em 0 rgba(255, 255, 255, 0.45);
+}
+
+/* --- VU meters on the display --------------------------------------------------------------- */
+
+.vu {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4em;
+  margin: 0 1.8em 0.35em;
+}
+
+.vu-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  font-size: 0.75em;
+  font-weight: 800;
+}
+
+.vu-bar {
+  position: relative;
+  flex: 1;
+  height: 0.75em;
+  background: var(--ghost);
+  -webkit-mask: repeating-linear-gradient(90deg, #000 0 0.42em, transparent 0.42em 0.6em);
+  mask: repeating-linear-gradient(90deg, #000 0 0.42em, transparent 0.42em 0.6em);
+}
+
+.vu-lit {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, var(--amber) 0 74%, #ff6a3c 78%);
+  clip-path: inset(0 100% 0 0);
+}
+
+.glass.test .vu-lit {
+  clip-path: inset(0) !important;
+}
+
+/* --- the cassette: a six-sided box ---------------------------------------------------------- */
+
+.cas {
+  position: absolute;
+  left: calc(50% - var(--cw) / 2);
+  top: calc(var(--ch) / -2);
+  width: var(--cw);
+  height: var(--ch);
+  transform-style: preserve-3d;
+  will-change: transform;
+  pointer-events: none;
+  --r: calc(var(--cw) * 0.026);
+}
+
+.cf {
+  position: absolute;
+  backface-visibility: hidden;
+}
+
+.cf-top,
+.cf-bottom {
+  inset: 0;
+  border-radius: calc(var(--cw) * 0.026);
+}
+
+.cf-top {
+  overflow: hidden;
+  transform: translateZ(calc(var(--ct) / 2));
+  pointer-events: auto;
+}
+
+.cf-bottom {
+  transform: rotateY(180deg) translateZ(calc(var(--ct) / 2));
+  background:
+    radial-gradient(circle at 6% 10%, #0b0c0e 0 0.35em, transparent 0.4em),
+    radial-gradient(circle at 94% 10%, #0b0c0e 0 0.35em, transparent 0.4em),
+    radial-gradient(circle at 50% 88%, #0b0c0e 0 0.35em, transparent 0.4em),
+    linear-gradient(180deg, #24252a, #141518);
+}
+
+.cf-lid,
+.cf-spine {
+  left: var(--r);
+  width: calc(100% - 2 * var(--r));
+  top: calc(50% - var(--ct) / 2);
+  height: var(--ct);
+}
+
+.cf-lid {
+  transform: rotateX(90deg) translateZ(calc(var(--ch) / 2));
+  background:
+    linear-gradient(180deg, transparent 40%, #060607 42% 58%, transparent 60%),
+    linear-gradient(180deg, #2a2b30, #17181b);
+}
+
+.cf-spine {
+  transform: rotateX(-90deg) translateZ(calc(var(--ch) / 2));
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 2.1em;
+  padding: 0 2.9em;
+  background: linear-gradient(180deg, #2c2d32, #1a1b1f 60%, #111214);
+  /* Size the text, not the face: the face's size and offset come from em-based vars, which a font-size here would scale */
+  font: italic 900 1em/1 'Arial Black', 'Helvetica Neue', system-ui, sans-serif;
+  color: #0b0c0e;
+  text-shadow: 0 0.06em 0 rgba(255, 255, 255, 0.08);
+}
+
+.cf-spine span {
+  font-size: 1.3em;
+}
+
+.cf-spine span:last-child {
+  font-size: 1.17em;
+}
+
+/* A paper label on the spine */
+.cf-spine i {
+  flex: 1;
+  height: 52%;
+  border-radius: 0.1em;
+  background:
+    repeating-linear-gradient(180deg, transparent 0 0.5em, rgba(80, 110, 170, 0.35) 0.5em 0.56em),
+    linear-gradient(180deg, #ece4d0, #d8cfb8);
+  box-shadow: 0 0.06em 0.1em rgba(0, 0, 0, 0.5);
+}
+
+.cf-left,
+.cf-right {
+  top: var(--r);
+  height: calc(100% - 2 * var(--r));
+  left: calc(50% - var(--ct) / 2);
+  width: var(--ct);
+  background:
+    repeating-linear-gradient(180deg, transparent 0 0.4em, rgba(0, 0, 0, 0.45) 0.4em 0.55em) 50% 30% / 50% 40% no-repeat,
+    linear-gradient(90deg, #25262b, #18191c);
+}
+
+.cf-left {
+  transform: rotateY(-90deg) translateZ(calc(var(--cw) / 2));
+  box-shadow: inset 0 0 0 100em rgba(0, 0, 0, 0.25);
+}
+
+.cf-right {
+  transform: rotateY(90deg) translateZ(calc(var(--cw) / 2));
+}
+
+/* 2·sin 15° of the radius per facet, plus a hair so neighbours overlap */
+.cf-corner {
+  left: calc(50% - var(--ct) / 2);
+  top: calc(50% - var(--r) * 0.2588 - 0.03em);
+  width: var(--ct);
+  height: calc(var(--r) * 0.5176 + 0.06em);
+  background: linear-gradient(90deg, #25262b, #18191c);
+}
+
+.cas-art {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.emboss {
+  font-family: 'Arial Black', 'Helvetica Neue', system-ui, sans-serif;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 0.04em;
+}
+
+/* The window: the tape packs and hubs are layers the scene scales and turns */
+.win {
+  position: absolute;
+  left: 19.6%;
+  top: 48.36%;
+  width: 60.8%;
+  height: 37.82%;
+  overflow: hidden;
+  border-radius: 0.6em;
+}
+
+.reel {
+  position: absolute;
+  top: 50%;
+}
+
+.reel-0 {
+  left: 22.4%;
+}
+
+.reel-1 {
+  left: 77.6%;
+}
+
+.pack {
+  position: absolute;
+  width: calc(var(--cw) * 0.272);
+  height: calc(var(--cw) * 0.272);
+  border-radius: 50%;
+  will-change: transform;
+  transform: translate(-50%, -50%) scale(0.31);
+  background:
+    radial-gradient(circle, transparent 60%, rgba(255, 255, 255, 0.06) 75%, transparent 76%),
+    repeating-radial-gradient(circle, #5a4433 0 0.05em, #3d2d22 0.05em 0.13em);
+  box-shadow: inset 0 0 0 0.12em #1f1711;
+}
+
+.hub {
+  position: absolute;
+  width: calc(var(--cw) * 0.1);
+  height: calc(var(--cw) * 0.1);
+  will-change: transform;
+  transform: translate(-50%, -50%);
+}
+
+.hub-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Gloss on the shell, slid by the scene as the cassette turns */
+.cas-spec {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -60%;
+  width: 220%;
+  pointer-events: none;
+  will-change: transform;
+  background: linear-gradient(100deg, transparent 38%, rgba(255, 255, 255, 0.07) 44%, rgba(255, 255, 255, 0.018) 52%, transparent 53%, transparent 60%, rgba(255, 255, 255, 0.04) 62%, transparent 66%);
+}
+
+/* The clickable area laid over the cassette */
+.tape-hit {
+  position: absolute;
+  inset: 0;
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.tape-hit:disabled {
+  cursor: default;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* --- the display ---------------------------------------------------------------------------- */
+
+.vfd {
+  width: 40em;
+  padding: 0.55em;
+  border-radius: 0.55em;
+  background: linear-gradient(180deg, #0a0b0d, #17191c);
+  box-shadow: inset 0 0.12em 0.25em rgba(0, 0, 0, 0.95), 0 0.07em 0 rgba(255, 255, 255, 0.14);
+}
+
+.glass {
+  position: relative;
+  overflow: hidden;
+  padding: 0.9em 1.3em 1em;
+  border-radius: 0.32em;
+  background: radial-gradient(ellipse 80% 120% at 50% 0%, #1b1410, #060505 70%);
+  color: var(--ghost);
+}
+
+/* The filament grid you can see through the glass, and a reflection across it */
+.glass::before,
+.glass::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.glass::before {
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.018) 0 0.06em, transparent 0.06em 0.5em),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.012) 0 0.06em, transparent 0.06em 0.5em);
+}
+
+.glass::after {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.015) 35%, transparent 36%);
+}
+
+.ind {
+  display: flex;
+  align-items: center;
+  gap: 1.1em;
+  height: 1.3em;
+  font-size: 0.95em;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+.ind .gap {
+  flex: 1;
+}
+
+.lit,
+.glass.test .ind span,
+.glass.test .tags span {
+  color: var(--amber);
+  text-shadow: 0 0 0.45em var(--glow);
+}
+
+.ind .rec.lit {
+  color: var(--red);
+  text-shadow: 0 0 0.45em rgba(255, 66, 52, 0.7);
+  animation: blink 1s steps(1) infinite;
+}
+
+.icon {
+  display: block;
+  height: 1em;
+  width: auto;
+}
+
+.lit .icon,
+.glass.test .icon {
+  filter: drop-shadow(0 0 0.25em var(--glow));
+}
+
+.reels .spin {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.reels.lit .spin {
+  animation: spin 1.2s steps(36) infinite;
+}
+
+.vfd-main {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin: 0.8em 0 0.75em;
+}
+
+.seg {
+  display: block;
+  height: 4.6em;
+  width: auto;
+  overflow: visible;
+}
+
+.seg .off {
+  fill: var(--ghost);
+}
+
+.seg .on,
+.glass.test .seg .off {
+  fill: var(--amber);
+  filter: drop-shadow(0 0 3px var(--glow));
+}
+
+.seg.small {
+  height: 2.9em;
+}
+
+.seg.blink .on {
+  animation: blink 1s steps(1) infinite;
+}
+
+/* the self-test lights every segment, the clock's blinking ones too */
+.glass.test .seg.blink .on {
+  animation: none;
+}
+
+@keyframes blink {
+  50% { opacity: 0.08; }
+}
+
+.mb {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.6em;
+}
+
+.tags {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.3em;
+  font-size: 0.8em;
+  font-weight: 800;
+  letter-spacing: 0.15em;
+}
+
+.unit {
+  font-size: 1em;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+
+.meter {
+  display: flex;
+  gap: 0.22em;
+}
+
+.meter i {
+  flex: 1;
+  height: 0.42em;
+  border-radius: 0.06em;
+  background: var(--ghost);
+}
+
+.meter i.on,
+.glass.test .meter i {
+  background: var(--amber);
+  box-shadow: 0 0 0.4em var(--glow);
+}
+
+.matrix {
+  display: block;
+  width: 100%;
+  height: 2.4em;
+  margin-top: 0.7em;
+}
+
+/* The self-test ends in a sweep: each light goes out after its own delay, set by Display from where it sits */
+.glass.fade .ind span,
+.glass.fade .tags span {
+  transition: color 0.12s var(--d), text-shadow 0.12s var(--d);
+}
+
+.glass.fade .icon {
+  transition: filter 0.12s var(--d);
+}
+
+.glass.fade .seg .off {
+  transition: fill 0.12s var(--d), filter 0.12s var(--d);
+}
+
+.glass.fade .meter i {
+  transition: background 0.12s var(--d), box-shadow 0.12s var(--d);
+}
+
+.glass.fade .vu-lit {
+  transition: clip-path 0.35s var(--d);
+}
+
+/* Power-on: the display flickers up */
+.glass.test {
+  animation: power 0.5s steps(1) both;
+}
+
+@keyframes power {
+  0% { opacity: 0; }
+  20% { opacity: 0.6; }
+  30% { opacity: 0.1; }
+  45% { opacity: 1; }
+}
+
+
+/* --- masking tape and marker ---------------------------------------------------------------- */
+
+.tape-body {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: tape-land 0.6s cubic-bezier(0.25, 0.7, 0.3, 1) both;
+}
+
+@keyframes tape-land {
+  0% { transform: translate(-4%, -55%) rotate(-6deg) scale(1.15); opacity: 0; }
+  30% { opacity: 1; }
+  62% { transform: translate(0, 0) rotate(0) scale(0.985); }
+  80% { transform: scale(1.006); }
+  100% { transform: none; }
+}
+
+.tape-shadow {
+  fill: rgba(0, 0, 0, 0.6);
+  animation: shadow-land 0.6s cubic-bezier(0.25, 0.7, 0.3, 1) both;
+}
+
+@keyframes shadow-land {
+  0% { transform: translate(18px, 30px); opacity: 0; }
+  60%, 100% { transform: none; opacity: 1; }
+}
+
+.tape-sheen {
+  transform-box: fill-box;
+  mix-blend-mode: soft-light;
+  animation: sheen 0.9s ease-in-out both;
+}
+
+@keyframes sheen {
+  from { transform: translateX(-110%); }
+  to { transform: translateX(250%); }
+}
+
+.ink {
+  color: #1a1920;
+  mix-blend-mode: multiply;
+}
+
+.ink path {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1 2;
+  animation: draw linear both;
+}
+
+@keyframes draw {
+  0% { stroke-dashoffset: 1; opacity: 0; }
+  1% { opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 1; }
+}
+
+.ink.still path {
+  animation: none;
+  stroke-dasharray: none;
+}
+
+/* --- phones: the deck stacks, and the em grows so the controls stay finger-sized ------------ */
+
+@media (max-width: 767px) and (orientation: portrait) {
+  .rig {
+    /* the stacked deck is about twice as tall as it is wide: on short phones the height decides */
+    --w: min(94vw, 50dvh);
+    --depth: 46em;
+    --slot-w: 50em;
+    --slot-y: 2.6em;
+    font-size: calc(var(--w) / 60);
+  }
+
+  .caption {
+    font-size: 1.6em;
+    letter-spacing: 0.12em;
+  }
+
+  .scene {
+    height: 104em;
+  }
+
+  .world {
+    transform-origin: 50% calc(100% - 36em) -23em;
+  }
+
+  .front-top {
+    grid-template-columns: 1fr auto;
+    grid-template-rows: var(--slot-y) var(--slot-h) auto auto;
+    grid-template-areas: '. .' 'slot slot' 'print print' 'brand power';
+    row-gap: 0;
+    padding: 0 2.2em 2.2em;
+  }
+
+  .slot-hole {
+    justify-self: center;
+    width: var(--slot-w);
+    height: var(--slot-h);
+  }
+
+  .print {
+    margin: 1.2em 0 2.2em;
+    font-size: 0.95em;
+    letter-spacing: 0.2em;
+  }
+
+  .logo {
+    font-size: 3.2em;
+  }
+
+  .model {
+    font-size: 1em;
+    letter-spacing: 0.2em;
+  }
+
+  .power {
+    gap: 2.2em;
+  }
+
+  .front-bottom {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-areas: 'display display' 'speeds jog' 'transport transport';
+    gap: 2.4em 1em;
+    padding: 2em 2.2em 2.6em;
+  }
+
+  .vfd {
+    grid-area: display;
+    width: auto;
+  }
+
+  .speeds {
+    grid-area: speeds;
+    justify-self: start;
+  }
+
+  .jog-wrap {
+    grid-area: jog;
+  }
+
+  .transport {
+    grid-area: transport;
+    justify-self: center;
+    gap: 2em;
+  }
+
+  .key {
+    width: 7em;
+    height: 4em;
+  }
+
+  .key.rec {
+    width: 8em;
+  }
+
+  .switch-label,
+  .power-led,
+  .key-label {
+    font-size: 1.1em;
+  }
+
+  .ind {
+    font-size: 1.1em;
+    gap: 0.9em;
+  }
+
+  .vu {
+    margin: 0 1.2em 0.35em;
+  }
+
+  .wide {
+    display: none;
+  }
+
+  .foot {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.6em 2em;
+    font-size: 1.3em;
+    text-align: center;
+  }
+}
+
+/* --- post: grain, scanlines, a rolling tracking band and a vignette over everything --------- */
+
+.post {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.post > div {
+  position: absolute;
+  inset: 0;
+}
+
+/* Every layer here is plain alpha: a blend mode over the page makes the browser render the whole page
+   into an extra buffer every frame, which a laptop GPU can't afford */
+.post-grain {
+  inset: -192px !important;
+  opacity: 0.05;
+  /* the tile jumps to a new offset 12 times a second, moved by the scene's loop (Scene.tsx) */
+}
+
+.post-band {
+  top: -30% !important;
+  bottom: auto !important;
+  height: 18%;
+  opacity: 0.5;
+  background:
+    linear-gradient(180deg, transparent, rgba(255, 220, 170, 0.035) 40%, rgba(255, 255, 255, 0.06) 50%, rgba(255, 220, 170, 0.035) 60%, transparent);
+  /* rolled down by the scene's loop (Scene.tsx), in the same 30 frames a second as everything else */
+}
+
+/* the vignette, with 3px lines like the landing page's CRT pass on the same layer */
+.post-vignette {
+  background:
+    repeating-linear-gradient(180deg, transparent 0 2px, rgba(0, 0, 0, 0.11) 2px 3px),
+    radial-gradient(ellipse 75% 70% at 50% 48%, transparent 55%, rgba(0, 0, 0, 0.55) 100%),
+    linear-gradient(90deg, rgba(255, 60, 40, 0.025), transparent 12%, transparent 88%, rgba(60, 140, 255, 0.025));
+}
+
+/* The picture fades up from black on load, while the camera swings in, and is then hidden for good */
+/* Until the first paint has settled (see App), every animation waits at its first frame */
+.hold *,
+.hold *::before,
+.hold *::after {
+  animation-play-state: paused !important;
+}
+.post-curtain {
+  background: #000;
+  opacity: 0;
+  visibility: hidden;
+  animation: curtain 1.6s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes curtain {
+  0%, 15% { opacity: 1; visibility: visible; }
+  100% { opacity: 0; visibility: visible; }
+}
+
+/* A state change kicks the picture like a tape catching: the band flares, the grain spikes */
+.post.kick .post-band {
+  animation: flare 0.45s ease-out;
+}
+
+.post.kick .post-grain {
+  animation: spike 0.45s ease-out;
+}
+
+@keyframes flare {
+  0% { opacity: 1; }
+  100% { opacity: 0.5; }
+}
+
+@keyframes spike {
+  0% { opacity: 0.15; }
+  100% { opacity: 0.05; }
+}
+
+.caption {
+  text-shadow:
+    -0.06em 0 rgba(255, 60, 60, 0.35),
+    0.06em 0 rgba(60, 160, 255, 0.35),
+    0 0 1.2em rgba(255, 182, 77, 0.25);
+}
+
+/* Phones on their side: the deck shrinks to fit the short screen, and the footer keeps to one line */
+@media (max-height: 500px) and (orientation: landscape) {
+  .rig {
+    --w: min(1600px, 92vw, 104dvh);
+  }
+
+  .foot {
+    justify-content: space-between;
+  }
+
+  /* no room for a second footer line: the display already says it */
+  .foot-note {
+    display: none;
+  }
+}
+
+/* Fingers need about 44px. On touch screens every control's hit area grows to at least that, invisibly,
+   however small the deck is drawn (a hair in front of the panel, so the panel never wins the hit test) */
+@media (pointer: coarse) {
+  .switch {
+    position: relative;
+  }
+
+  .key::after,
+  .switch::after,
+  .jog::after {
+    content: '';
+    position: absolute;
+    inset: min(0px, calc(50% - 22px));
+    transform: translateZ(0.05em);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Without dynamic viewport units (before Chrome 108, Safari 15.4, Firefox 101) the deck sizes by the plain
+   viewport: a custom property can't fall back by itself, since any value is valid for it */
+@supports not (height: 1dvh) {
+  @media (max-width: 767px) and (orientation: portrait) {
+    .rig {
+      --w: min(94vw, 50vh);
+    }
+  }
+
+  @media (max-height: 500px) and (orientation: landscape) {
+    .rig {
+      --w: min(1600px, 92vw, 104vh);
+    }
+  }
+}
